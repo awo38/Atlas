@@ -1,6 +1,6 @@
 import { loadState, saveState, blobs, uid, live, compressImage, emptyState } from './store.js';
 import * as Sync from './sync.js';
-import { AtlasMap, km, esc } from './map.js';
+import { AtlasMap, km, esc } from './map.js?v=4';
 import { demoState } from './demo.js';
 
 /* ─────────────────────────── Grundlagen ─────────────────────────── */

@@ -1,8 +1,9 @@
 // Service Worker: App offline verfügbar machen
-const VERSION = 'atlas-v3';
+// Bei Änderungen an CSS/JS: ?v= in index.html, js/app.js und hier zusammen mit VERSION erhöhen, sonst mischt der Browser alte und neue Dateien.
+const VERSION = 'atlas-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css', 'js/app.js', 'js/store.js', 'js/sync.js', 'js/map.js', 'js/demo.js',
+  'css/app.css?v=4', 'js/app.js?v=4', 'js/store.js', 'js/sync.js', 'js/map.js?v=4', 'js/demo.js',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
   'data/land.geojson', 'data/lines.geojson', 'data/airports.json',
   'fonts/mona-sans-latin-standard-normal.woff2', 'fonts/mona-sans-latin-ext-standard-normal.woff2',
@@ -12,7 +13,7 @@ const TILES = 'atlas-tiles';
 const MAX_TILES = 1500;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -39,7 +40,7 @@ self.addEventListener('fetch', (e) => {
 
   // App-Dateien: Netz zuerst (damit Updates ankommen), sonst Cache
   if (url.origin === self.location.origin) {
-    e.respondWith(fetch(e.request).then((r) => {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => {
       if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
       return r;
     }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))));
