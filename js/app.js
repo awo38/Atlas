@@ -1,6 +1,6 @@
 import { loadState, saveState, blobs, uid, live, compressImage, emptyState } from './store.js';
 import * as Sync from './sync.js';
-import { AtlasMap, km, esc } from './map.js?v=4';
+import { AtlasMap, km, esc } from './map.js?v=5';
 import { demoState } from './demo.js';
 
 /* ─────────────────────────── Grundlagen ─────────────────────────── */
@@ -855,7 +855,9 @@ async function loadDemo() {
 /* ─────────────────────────── Start ─────────────────────────── */
 async function init() {
   S = await loadState();
-  map = new AtlasMap('map');
+  // Ohne 3D-Grafik fehlt nur der Globus, der Rest der App läuft weiter
+  try { map = new AtlasMap('map'); }
+  catch (e) { console.warn(e); map = new Proxy({}, { get: () => () => {} }); toast('Die Karte kann hier nicht angezeigt werden.', 5000); }
   window.atlasMap = map;
   let v = 'atlas';
   try { v = localStorage.getItem('atlas.view') || 'atlas'; } catch {}

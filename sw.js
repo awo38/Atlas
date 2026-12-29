@@ -1,9 +1,9 @@
 // Service Worker: App offline verfügbar machen
 // Bei Änderungen an CSS/JS: ?v= in index.html, js/app.js und hier zusammen mit VERSION erhöhen, sonst mischt der Browser alte und neue Dateien.
-const VERSION = 'atlas-v4';
+const VERSION = 'atlas-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/app.css?v=4', 'js/app.js?v=4', 'js/store.js', 'js/sync.js', 'js/map.js?v=4', 'js/demo.js',
+  'css/app.css?v=5', 'js/app.js?v=5', 'js/store.js', 'js/sync.js', 'js/map.js?v=5', 'js/demo.js',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
   'data/land.geojson', 'data/lines.geojson', 'data/airports.json',
   'fonts/mona-sans-latin-standard-normal.woff2', 'fonts/mona-sans-latin-ext-standard-normal.woff2',
