@@ -53,4 +53,4 @@ Daten (`date`, `endDate`) als `JJJJ-MM-TT`, Zeiten als `HH:MM` (Ortszeit).
 
 ## Lizenzen
 
-MapLibre GL JS (BSD-3), Mona Sans & Instrument Serif (SIL OFL), Länderumrisse Natural Earth (gemeinfrei), Flughäfen OurAirports (gemeinfrei), Kartendaten © OpenStreetMap-Mitwirkende via OpenFreeMap.
+MapLibre GL JS (BSD-3), Mona Sans (SIL OFL), Länderumrisse Natural Earth (gemeinfrei), Flughäfen OurAirports (gemeinfrei), Kartendaten © OpenStreetMap-Mitwirkende via OpenFreeMap.

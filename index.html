@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Atlas</title>
 <meta name="description" content="Orte, an denen ich war – und die nächste Reise.">
-<meta name="theme-color" content="#f4f4ed">
+<meta name="theme-color" content="#0f100d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Atlas">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -22,46 +22,31 @@
 <div id="map" aria-label="Weltkarte"></div>
 <div class="map-veil"></div>
 
-<!-- Kopfzeile -->
-<header class="topbar">
-  <nav class="switch" role="tablist" aria-label="Ansicht">
-    <button role="tab" data-go="atlas" aria-selected="true">Atlas</button>
-    <button role="tab" data-go="trips" aria-selected="false">Reisen</button>
-  </nav>
-  <div class="brand" aria-hidden="true"><span class="brand-mark"></span></div>
-  <button class="icon-btn" id="btn-settings" aria-label="Einstellungen">
-    <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 8h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-  </button>
-</header>
+<button class="icon-btn" id="btn-settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg></button>
 
-<!-- ATLAS -->
 <section class="view view-atlas" id="view-atlas">
   <div class="hero">
-    <p class="eyebrow" id="atlas-eyebrow">Mein Atlas</p>
-    <h1 class="display">Orte, die ich <em>gesehen</em> habe</h1>
+    <h1 class="display">Mein Atlas</h1>
+    <p class="eyebrow" id="atlas-eyebrow"></p>
     <dl class="stats" id="atlas-stats"></dl>
   </div>
   <div class="strip" id="place-strip" aria-label="Orte"></div>
-  <button class="fab" id="btn-add-place" aria-label="Ort hinzufügen">
-    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-  </button>
 </section>
 
-<!-- REISEN -->
 <section class="view view-trips" id="view-trips">
   <div class="hero">
-    <button class="trip-picker" id="trip-picker" aria-haspopup="listbox">
-      <span class="eyebrow" id="trip-eyebrow">Nächste Reise</span>
-      <span class="chev" aria-hidden="true">▾</span>
-    </button>
+    <button class="trip-picker" id="trip-picker"><span class="eyebrow" id="trip-eyebrow">Nächste Reise</span><svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5"/></svg></button>
     <h1 class="display" id="trip-title"></h1>
     <p class="trip-dates" id="trip-dates"></p>
   </div>
   <div class="timeline" id="timeline"></div>
-  <button class="fab" id="btn-add-item" aria-label="Buchung hinzufügen">
-    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-  </button>
 </section>
+
+<nav class="nav" aria-label="Ansicht">
+  <button data-go="atlas" aria-selected="true">Atlas</button>
+  <button class="fab" id="btn-add" aria-label="Ort hinzufügen"><svg viewBox="0 0 24 24" width="26" height="26" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-go="trips" aria-selected="false">Reisen</button>
+</nav>
 
 <!-- Overlays -->
 <div class="sheet-root" id="sheet-root" hidden></div>

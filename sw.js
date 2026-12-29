@@ -1,12 +1,11 @@
 // Service Worker: App offline verfügbar machen
-const VERSION = 'atlas-v2';
+const VERSION = 'atlas-v3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'js/app.js', 'js/store.js', 'js/sync.js', 'js/map.js', 'js/demo.js',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
   'data/land.geojson', 'data/lines.geojson', 'data/airports.json',
   'fonts/mona-sans-latin-standard-normal.woff2', 'fonts/mona-sans-latin-ext-standard-normal.woff2',
-  'fonts/instrument-serif-latin-400-italic.woff2', 'fonts/instrument-serif-latin-400-normal.woff2',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
 ];
 const TILES = 'atlas-tiles';

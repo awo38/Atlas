@@ -3,13 +3,15 @@
 /* global maplibregl */
 
 const THEMES = {
+  // Atlas: der Globus leuchtet lime, beim Hineinzoomen wird die Karte dunkel
   light: {
-    ocean: '#e9ecdd', land: '#dadfcc', landHi: '#eef0e4', border: 'rgba(40,44,32,.28)', grat: 'rgba(40,44,32,.07)',
-    road: '#cfd3c1', label: '#535450', halo: '#eef0e4', water: '#e2e6d6',
+    ocean: '#d2ff00', land: '#a6cb00', landHi: '#191b14', border: 'rgba(17,17,17,.4)', grat: 'rgba(17,17,17,.1)',
+    road: '#3a3e30', label: '#c3c8b4', halo: '#0f100d', water: '#0b0c09',
   },
+  // Reisen: dunkler Globus, die Route leuchtet
   dark: {
-    ocean: '#2c3123', land: '#383e2c', landHi: '#30352a', border: 'rgba(221,225,210,.16)', grat: 'rgba(221,225,210,.05)',
-    road: '#434a35', label: '#b4b8a5', halo: '#282c20', water: '#262a1e',
+    ocean: '#1c1f17', land: '#343929', landHi: '#191b14', border: 'rgba(243,245,234,.2)', grat: 'rgba(243,245,234,.06)',
+    road: '#3a3e30', label: '#c3c8b4', halo: '#0f100d', water: '#0b0c09',
   },
 };
 
@@ -58,16 +60,14 @@ function style(t) {
       { id: 'omt-place', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4.5,
         filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'suburb', 'village']]],
         layout: { 'text-field': NAME, 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 12, 13],
-          'text-transform': 'uppercase', 'text-letter-spacing': .12, 'text-max-width': 8 },
+          'text-max-width': 8 },
         paint: { 'text-color': t.label, 'text-halo-color': t.halo, 'text-halo-width': 1.2 } },
       { id: 'atlas-arc', type: 'line', source: 'atlas', layout: { 'line-cap': 'round' },
-        paint: { 'line-color': '#282c20', 'line-width': 1.1, 'line-opacity': .55, 'line-dasharray': [0.5, 2.5] } },
-      { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round' },
-        paint: { 'line-color': '#d2ff00', 'line-width': 8, 'line-opacity': .12, 'line-blur': 4 } },
+        paint: { 'line-color': fade(4, 5.5, '#111111', '#d2ff00'), 'line-width': 1.8, 'line-dasharray': [0.5, 2.2] } },
       { id: 'route-air', type: 'line', source: 'route', filter: ['==', ['get', 'mode'], 'air'], layout: { 'line-cap': 'round' },
-        paint: { 'line-color': '#d2ff00', 'line-width': 2 } },
+        paint: { 'line-color': '#d2ff00', 'line-width': 3 } },
       { id: 'route-ground', type: 'line', source: 'route', filter: ['!=', ['get', 'mode'], 'air'], layout: { 'line-cap': 'round' },
-        paint: { 'line-color': '#d2ff00', 'line-width': 1.6, 'line-dasharray': [1, 2] } },
+        paint: { 'line-color': '#d2ff00', 'line-width': 2.4, 'line-dasharray': [1, 2] } },
     ],
   };
 }
@@ -122,6 +122,8 @@ export class AtlasMap {
     });
     this.map.touchZoomRotate.disableRotation();
     this.ready = new Promise((r) => this.map.once('load', r));
+    // Quellenhinweis eingeklappt starten, er liegt sonst über dem Titel
+    this.ready.then(() => document.querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show'));
     this.map.on('error', (e) => { if (!/openfreemap/.test(String(e?.error?.message || e?.sourceId || ''))) console.warn(e.error || e); });
   }
 
@@ -214,10 +216,10 @@ export class AtlasMap {
     const lat = Math.max(-30, Math.min(35, Math.atan2(z, Math.hypot(x, y)) / r));
     const w = innerWidth, h = innerHeight;
     const mobile = w < 900;
-    const diameter = mobile ? Math.min(w * 1.1, h * 0.56) : Math.min(w * 0.5, h * 0.8);
+    const diameter = mobile ? Math.min(w * 1.02, h * 0.5) : Math.min(w * 0.5, h * 0.8);
     // Globus-Zoom hängt in MapLibre vom Breitengrad ab → ausgleichen
     const zoom = Math.log2((diameter * Math.PI) / 512) - Math.log2(1 / Math.cos(lat * r));
-    this.map.flyTo({ center: [lon, lat], zoom, offset: mobile ? [0, 0] : [w * 0.14, 0], duration: 1800, essential: true });
+    this.map.flyTo({ center: [lon, lat], zoom, offset: mobile ? [0, 18] : [w * 0.14, 0], duration: 1800, essential: true });
   }
 
   flyTo(lonlat, zoom = 4.2) {

@@ -28,7 +28,6 @@ const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 const daysBetween = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
 const fmtMonth = (ym) => { if (!ym) return ''; const [y, m] = ym.split('-'); return m ? `${MONTHS_L[+m - 1]} ${y}` : y; };
 const year = (ym) => (ym || '').slice(0, 4);
-const fmtDay = (iso) => { const d = parseD(iso); return `${WD[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.`; };
 const fmtShort = (iso) => { const d = parseD(iso); return `${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
 const nf = new Intl.NumberFormat('de-DE');
 
@@ -111,8 +110,8 @@ async function searchPlaces(q) {
 function setView(v, { fit = true } = {}) {
   view = v;
   document.body.dataset.view = v;
-  $$('.switch button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.go === v)));
-  $('meta[name="theme-color"]').setAttribute('content', v === 'atlas' ? '#f4f4ed' : '#282c20');
+  $$('.nav [data-go]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.go === v)));
+  $('#btn-add').setAttribute('aria-label', v === 'atlas' ? 'Ort hinzufügen' : 'Buchung hinzufügen');
   map.setTheme(v === 'atlas' ? 'light' : 'dark');
   try { localStorage.setItem('atlas.view', v); } catch {}
   render({ fit });
@@ -135,21 +134,21 @@ function renderAtlas(fit) {
   for (let i = 1; i < chrono.length; i++) dist += km([chrono[i - 1].lon, chrono[i - 1].lat], [chrono[i].lon, chrono[i].lat]);
   const countries = new Set(places.map((p) => p.cc || p.country).filter(Boolean));
   const since = chrono[0] ? year(chrono[0].date) : '';
-  $('#atlas-eyebrow').textContent = since ? `Mein Atlas · seit ${since}` : 'Mein Atlas';
+  $('#atlas-eyebrow').textContent = since ? `Unterwegs seit ${since}` : 'Orte, an denen ich war';
   $('#atlas-stats').innerHTML = places.length
     ? `<div><dt>Orte</dt><dd>${places.length}</dd></div><div><dt>Länder</dt><dd>${countries.size}</dd></div><div><dt>Kilometer</dt><dd>${nf.format(Math.round(dist / 100) * 100)}</dd></div>`
     : '';
 
   const strip = $('#place-strip');
   if (!places.length) {
-    strip.innerHTML = `<div class="empty-card"><p class="eyebrow">Noch leer</p>
-      <p>Füge deinen ersten Ort hinzu – mit bis zu zehn Lieblingsbildern. Oder schau dir zuerst ein Beispiel an.</p>
+    strip.innerHTML = `<div class="empty-card"><h2>Noch leer</h2>
+      <p>Füge deinen ersten Ort mit bis zu zehn Lieblingsbildern hinzu. Oder schau dir zuerst ein Beispiel an.</p>
       <div class="row"><button class="btn small" data-act="add-place">Ort hinzufügen</button><button class="btn small ghost" data-act="demo">Beispiel laden</button></div></div>`;
   } else {
     strip.innerHTML = places.map((p) => `
       <button class="pcard" data-id="${p.id}">
-        <span class="cap">${esc(p.name)}, ${esc(year(p.date))}</span>
-        <span class="ph">${p.photos?.length ? `<img alt="" data-thumb="${p.photos[0].id}">` : `<span class="placeholder">${esc((p.name || '?')[0])}</span>`}
+        <span class="cap"><b>${esc(p.name)}</b>${esc(year(p.date))}</span>
+        <span class="ph">${p.photos?.length ? `<img alt="" data-thumb="${p.photos[0].id}">` : `<span class="placeholder"></span>`}
         ${p.photos?.length ? `<span class="count">${p.photos.length}</span>` : ''}</span>
       </button>`).join('');
     $$('img[data-thumb]', strip).forEach(async (img) => { const u = await thumbURL({ id: img.dataset.thumb }); if (u) img.src = u; });
@@ -180,29 +179,25 @@ function openPlace(id) {
   el.innerHTML = `
     <div class="detail-top">
       <button class="icon-btn" data-act="close" aria-label="Zurück"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      <span class="eyebrow" style="color:var(--sage-2)">Ort ${String(places.length - idx).padStart(2, '0')} / ${String(places.length).padStart(2, '0')}</span>
+      <span class="eyebrow">Ort ${places.length - idx} von ${places.length}</span>
       <button class="icon-btn" data-act="edit" aria-label="Bearbeiten"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     </div>
     <header class="detail-head">
-      <p class="eyebrow">${esc(fmtMonth(p.date))} · ${lat}, ${lon}</p>
       <h1>${esc(p.name)}</h1>
-      ${p.country ? `<div class="country">${esc(p.country)}</div>` : ''}
+      <p class="country">${esc([p.country, fmtMonth(p.date)].filter(Boolean).join(', '))}</p>
+      <p class="eyebrow">${lat}, ${lon}</p>
     </header>
     ${p.note ? `<p class="detail-note">${esc(p.note)}</p>` : ''}
     ${p.photos?.length
       ? `<div class="collage">${p.photos.map((ph, i) => `
-          <figure class="reveal" data-i="${i}"><figcaption>${esc(p.name)}, ${esc(y)} — ${String(i + 1).padStart(2, '0')}</figcaption><img alt="Foto ${i + 1} aus ${esc(p.name)}" data-ph="${ph.id}"></figure>`).join('')}</div>`
+          <figure data-i="${i}"><img alt="Foto ${i + 1} aus ${esc(p.name)}" data-ph="${ph.id}"></figure>`).join('')}</div>`
       : `<div class="detail-empty"><p>Noch keine Bilder.</p><button class="btn" data-act="edit">Bilder hinzufügen</button></div>`}
-    <div class="marquee" aria-hidden="true"><span>${(esc(p.name) + ' — ').repeat(14)}</span></div>
-    ${places.length > 1 ? `<button class="detail-head" data-act="next" style="display:block;width:100%;padding:48px var(--gut) calc(var(--safe-b) + 60px)">
-      <span class="eyebrow">Nächster Ort</span><h1 style="font-size:clamp(36px,9vw,90px)">${esc(next.name)} →</h1></button>` : ''}
+    ${places.length > 1 ? `<button class="next-place" data-act="next"><span class="eyebrow">Nächster Ort</span><span class="x">${esc(next.name)}</span></button>` : ''}
   `;
   document.body.appendChild(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
 
   // Bilder laden: erst Vorschau, dann volle Größe
-  const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { root: el, threshold: 0.12 });
-  $$('figure', el).forEach((f) => io.observe(f));
   $$('img[data-ph]', el).forEach(async (img) => {
     const ph = { id: img.dataset.ph };
     const t = await thumbURL(ph); if (t) img.src = t;
@@ -225,7 +220,7 @@ function closeDetail(instant) {
   if (!el) return;
   if (instant) { el.remove(); return; }
   el.classList.remove('open');
-  setTimeout(() => el.remove(), 900);
+  setTimeout(() => el.remove(), 500);
   map.highlight(null);
   $$('.pcard').forEach((c) => c.classList.remove('is-active'));
   const ps = live(S.places);
@@ -238,9 +233,9 @@ function lightbox(items, start = 0, caption = '') {
   let i = start;
   const show = async () => {
     const it = items[i];
-    lb.innerHTML = `<button class="icon-btn lb-close" aria-label="Schließen">✕</button>
+    lb.innerHTML = `<button class="icon-btn lb-close" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <img alt=""><button class="lb-nav lb-prev" aria-label="Zurück"></button><button class="lb-nav lb-next" aria-label="Weiter"></button>
-      <div class="lb-cap">${esc(caption)} — ${String(i + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}</div>`;
+      <div class="lb-cap">${esc(caption)}, Bild ${i + 1} von ${items.length}</div>`;
     const img = $('img', lb);
     const t = await thumbURL(it.ph); if (t) img.src = t;
     const f = await fullURL(it.ph); if (f) img.src = f;
@@ -314,7 +309,7 @@ function placeForm(existing) {
   const added = []; // neu hochgeladene Foto-IDs (für Abbruch)
   sheet(`
     <p class="eyebrow">${existing ? 'Ort bearbeiten' : 'Neuer Ort'}</p>
-    <h2>${existing ? esc(p.name) : 'Wo warst <em>du?</em>'}</h2>
+    <h2>${existing ? esc(p.name) : 'Wo warst du?'}</h2>
     <div class="field"><label for="f-q">Ort suchen</label><input id="f-q" placeholder="z. B. Lissabon" value=""></div>
     <div class="grid2">
       <div class="field"><label for="f-name">Name</label><input id="f-name" value="${esc(p.name)}"></div>
@@ -331,7 +326,7 @@ function placeForm(existing) {
     <input type="file" id="f-file" accept="image/*" multiple hidden>
     <div class="actions">
       ${existing ? '<button class="btn danger" data-act="del">Löschen</button>' : '<span></span>'}
-      <div class="row"><button class="btn ghost" data-act="cancel">Abbrechen</button><button class="btn dark" data-act="save">Speichern</button></div>
+      <div class="row"><button class="btn ghost" data-act="cancel">Abbrechen</button><button class="btn" data-act="save">Speichern</button></div>
     </div>`, (el, close) => {
     const grid = $('#f-photos', el);
     const drawPhotos = async () => {
@@ -398,11 +393,11 @@ function placeForm(existing) {
 
 /* ─────────────────────────── REISEN ─────────────────────────── */
 const TYPES = {
-  flight: { label: 'Flug', icon: '✈' },
-  hotel: { label: 'Unterkunft', icon: '⌂' },
-  train: { label: 'Zug', icon: '═' },
-  car: { label: 'Mietwagen', icon: '◎' },
-  activity: { label: 'Aktivität', icon: '✦' },
+  flight: { label: 'Flug' },
+  hotel: { label: 'Unterkunft' },
+  train: { label: 'Zug' },
+  car: { label: 'Mietwagen' },
+  activity: { label: 'Aktivität' },
 };
 
 function tripsSorted() { return live(S.trips).sort((a, b) => (a.start || '').localeCompare(b.start || '')); }
@@ -422,38 +417,36 @@ function countdown(t) {
   return 'vorbei';
 }
 
-function titleHTML(title) {
-  const w = esc(title).split(' ');
-  if (w.length < 2) return w.join(' ');
-  return `${w.slice(0, -1).join(' ')} <em>${w[w.length - 1]}</em>`;
-}
-
 function renderTrips(fit) {
   const t = pickTrip();
   currentTripId = t?.id || null;
   const tl = $('#timeline');
   if (!t) {
-    $('#trip-eyebrow').textContent = 'Reisen';
-    $('#trip-title').innerHTML = 'Nächste <em>Reise</em>';
+    $('#trip-eyebrow').textContent = 'Neue Reise';
+    $('#trip-title').textContent = 'Reisen';
+    $('#trip-title').classList.remove('long');
     $('#trip-dates').textContent = '';
-    tl.innerHTML = `<div class="empty-trip"><p class="eyebrow">Noch nichts geplant</p>
-      <p>Lege eine Reise an und trage Flüge, Unterkünfte und Bestätigungen ein – alles auch offline griffbereit.</p>
+    tl.innerHTML = `<div class="empty-trip"><h2>Nichts geplant</h2>
+      <p>Lege eine Reise an und trage Flüge, Unterkünfte und Bestätigungen ein. Alles bleibt auch offline griffbereit.</p>
       <div class="row"><button class="btn" data-act="new-trip">Reise anlegen</button><button class="btn ghost" data-act="demo">Beispiel laden</button></div></div>`;
     map.showTrip([], []);
     return;
   }
   const trips = tripsSorted();
   $('#trip-eyebrow').textContent = trips.length > 1 ? `Reise ${trips.indexOf(t) + 1} von ${trips.length}` : (t.demo ? 'Beispielreise' : 'Nächste Reise');
-  $('#trip-title').innerHTML = titleHTML(t.title || 'Ohne Titel');
-  $('#trip-dates').innerHTML = `${esc(fmtRange(t.start, t.end))}${t.start ? ` · <b>${esc(countdown(t))}</b>` : ''}`;
+  $('#trip-title').textContent = t.title || 'Ohne Titel';
+  $('#trip-title').classList.toggle('long', (t.title || '').length > 14);
+  $('#trip-dates').innerHTML = `${esc(fmtRange(t.start, t.end))}${t.start ? `, <b>${esc(countdown(t))}</b>` : ''}`;
 
   const items = live(t.items || []).sort((a, b) => itemSortKey(a).localeCompare(itemSortKey(b)));
+  const t0 = todayISO(), now = new Date().toTimeString().slice(0, 5);
+  const upNext = items.find((it) => it.date > t0 || (it.date === t0 && (!it.time || it.time >= now))); // steht als Nächstes an
   const days = new Map();
   for (const it of items) { const k = it.date || 'ohne'; if (!days.has(k)) days.set(k, []); days.get(k).push(it); }
   tl.innerHTML = [...days.entries()].map(([d, list]) => `
     <section class="day">
-      <div class="day-head"><span class="d">${d === 'ohne' ? 'Ohne Datum' : fmtDay(d)}</span>${d !== 'ohne' && t.start ? `<span class="w">Tag ${daysBetween(t.start, d) + 1}</span>` : ''}<span class="rule"></span></div>
-      ${list.map(cardHTML).join('')}
+      <div class="day-head">${d === 'ohne' ? '<span>Ohne Datum</span>' : `<b class="x">${parseD(d).getDate()}</b><span>${WD[parseD(d).getDay()]}, ${MONTHS_L[parseD(d).getMonth()]}${t.start ? `<br>Tag ${daysBetween(t.start, d) + 1}` : ''}</span>`}</div>
+      ${list.map((it) => cardHTML(it, it === upNext)).join('')}
     </section>`).join('')
     + (items.length ? '' : `<div class="empty-trip"><p>Noch keine Buchungen. Tippe auf <b>+</b>, um einen Flug oder eine Unterkunft einzutragen.</p></div>`)
     + `<div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="edit-trip">Reise bearbeiten</button><button class="btn small ghost" data-act="pick-trip">Alle Reisen</button></div>`;
@@ -477,38 +470,38 @@ function renderTrips(fit) {
   map.showTrip(segs, stops);
   if (fit && pts.length) {
     const mobile = innerWidth < 900;
-    map.fit(pts, { padding: mobile ? { top: 230, bottom: Math.min(innerHeight * 0.56, 560) + 10, left: 40, right: 40 } : { top: 200, bottom: 80, left: 80, right: 520 }, maxZoom: 7, single: 9 });
+    map.fit(pts, { padding: mobile ? { top: 190, bottom: Math.min(innerHeight * 0.58, 600), left: 40, right: 40 } : { top: 200, bottom: 80, left: 80, right: 520 }, maxZoom: 7, single: 9 });
   }
 }
 
-function cardHTML(it) {
+function cardHTML(it, next) {
   const T = TYPES[it.type] || TYPES.activity;
-  const docs = (it.docs || []).map((d) => `<button class="doc-chip" data-doc="${d.id}" data-item="${it.id}">↗ ${esc(d.name.length > 26 ? d.name.slice(0, 24) + '…' : d.name)}</button>`).join(' ');
+  const docs = (it.docs || []).map((d) => `<button class="doc-chip" data-doc="${d.id}" data-item="${it.id}">${esc(d.name.length > 26 ? d.name.slice(0, 24) + '…' : d.name)}</button>`).join(' ');
   const meta = (pairs) => {
     const p = pairs.filter(([, v]) => v);
     return p.length ? `<div class="meta">${p.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
   };
   if (it.type === 'flight') {
     const dist = it.from?.lat != null && it.to?.lat != null ? `${nf.format(Math.round(km([it.from.lon, it.from.lat], [it.to.lon, it.to.lat])))} km` : '';
-    return `<article class="card" data-item="${it.id}">
-      <div class="kind"><span>${T.icon} ${esc([it.airline, it.number].filter(Boolean).join(' · ') || 'Flug')}</span>${it.booking ? `<span class="tag">${esc(it.booking)}</span>` : ''}</div>
+    return `<article class="card${next ? ' next' : ''}" tabindex="0" role="button" data-item="${it.id}">
+      <div class="kind"><span>${esc([it.airline, it.number].filter(Boolean).join(' ') || 'Flug')}</span>${it.booking ? `<span class="tag">${esc(it.booking)}</span>` : ''}</div>
       <div class="pass">
         <div class="ap"><span class="time">${esc(it.time || '––:––')}</span><span class="code">${esc(it.from?.code || '···')}</span><span class="city">${esc(it.from?.label || '')}</span></div>
-        <div class="mid"><span>${dist}</span><span class="ln"><svg width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)"/></svg></span></div>
+        <div class="mid"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" transform="rotate(90 12 12)"/></svg><span>${dist}</span></div>
         <div class="ap"><span class="time">${esc(it.endTime || '––:––')}${it.endDate && it.endDate !== it.date ? '<sup>+1</sup>' : ''}</span><span class="code">${esc(it.to?.code || '···')}</span><span class="city">${esc(it.to?.label || '')}</span></div>
       </div>
       ${meta([['Sitz', it.seat], ['Terminal', it.terminal], ['Gepäck', it.baggage]])}
       ${docs}</article>`;
   }
   if (it.type === 'train') {
-    return `<article class="card" data-item="${it.id}">
-      <div class="kind"><span>${T.icon} ${esc(it.number || 'Zug')}</span>${it.booking ? `<span class="tag">${esc(it.booking)}</span>` : ''}</div>
-      <div class="title">${esc(it.from?.label || '?')} → ${esc(it.to?.label || '?')}</div>
+    return `<article class="card${next ? ' next' : ''}" tabindex="0" role="button" data-item="${it.id}">
+      <div class="kind"><span>${esc(it.number || 'Zug')}</span>${it.booking ? `<span class="tag">${esc(it.booking)}</span>` : ''}</div>
+      <div class="title">${esc(it.from?.label || '?')}<br>${esc(it.to?.label || '?')}</div>
       ${meta([['Ab', it.time], ['An', it.endTime], ['Platz', it.seat]])}${docs}</article>`;
   }
   const nights = it.type === 'hotel' && it.date && it.endDate ? daysBetween(it.date, it.endDate) : 0;
-  return `<article class="card" data-item="${it.id}">
-    <div class="kind"><span>${T.icon} ${T.label}${nights ? ` · ${nights} ${nights === 1 ? 'Nacht' : 'Nächte'}` : ''}</span>${it.booking ? `<span class="tag">${esc(it.booking)}</span>` : ''}</div>
+  return `<article class="card${next ? ' next' : ''}" tabindex="0" role="button" data-item="${it.id}">
+    <div class="kind"><span>${T.label}${nights ? `, ${nights} ${nights === 1 ? 'Nacht' : 'Nächte'}` : ''}</span>${it.booking ? `<span class="tag">${esc(it.booking)}</span>` : ''}</div>
     <div class="title">${esc(it.title || T.label)}</div>
     ${it.place?.label ? `<div class="sub">${esc(it.place.label)}</div>` : ''}
     ${meta(it.type === 'hotel' ? [['Check-in', it.time], ['Check-out', it.endDate ? fmtShort(it.endDate) + (it.endTime ? ' · ' + it.endTime : '') : '']]
@@ -520,22 +513,22 @@ function cardHTML(it) {
 /* Buchungsdokument anzeigen (offline aus dem Gerätespeicher) */
 async function openDoc(doc) {
   const b = (await blobs.get(doc.id)) || (Sync.isConfigured() ? await Sync.fetchBlob(`docs/${doc.id}${doc.ext || ''}`) : null);
-  if (!b) return toast('Datei nicht auf diesem Gerät – einmal synchronisieren.');
+  if (!b) return toast('Datei nicht auf diesem Gerät. Einmal synchronisieren.');
   await blobs.set(doc.id, b);
   const u = URL.createObjectURL(b);
   const lb = $('#lightbox');
   const isImg = (b.type || doc.type || '').startsWith('image/');
-  lb.innerHTML = `<button class="icon-btn lb-close" aria-label="Schließen">✕</button>
+  lb.innerHTML = `<button class="icon-btn lb-close" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     ${isImg ? `<img src="${u}" alt="">` : `<iframe src="${u}" title="${esc(doc.name)}" style="width:94vw;height:80vh;border:0;background:#fff;border-radius:6px"></iframe>`}
     <div class="lb-cap row" style="justify-content:center"><span>${esc(doc.name)}</span>
-      <button class="btn small" data-act="share">Teilen / Sichern</button><a class="btn small ghost" style="color:var(--cream)" href="${u}" target="_blank" rel="noopener" download="${esc(doc.name)}">Öffnen</a></div>`;
+      <button class="btn small" data-act="share">Teilen / Sichern</button><a class="btn small ghost" href="${u}" target="_blank" rel="noopener" download="${esc(doc.name)}">Öffnen</a></div>`;
   lb.hidden = false;
   lb.onclick = async (e) => {
     if (e.target.closest('.lb-close')) { lb.hidden = true; lb.innerHTML = ''; URL.revokeObjectURL(u); }
     if (e.target.closest('[data-act="share"]')) {
       const file = new File([b], doc.name, { type: b.type || doc.type });
       if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: doc.name }).catch(() => {});
-      else toast('Teilen wird hier nicht unterstützt – nutze „Öffnen“.');
+      else toast('Teilen wird hier nicht unterstützt. Nutze „Öffnen“.');
     }
   };
 }
@@ -545,7 +538,7 @@ function tripForm(existing) {
   const t = existing ? structuredClone(existing) : { id: uid(), title: '', start: '', end: '', items: [] };
   sheet(`
     <p class="eyebrow">${existing ? 'Reise bearbeiten' : 'Neue Reise'}</p>
-    <h2>${existing ? esc(t.title) : 'Wohin <em>geht’s?</em>'}</h2>
+    <h2>${existing ? esc(t.title) : 'Wohin geht’s?'}</h2>
     <div class="field"><label for="t-title">Titel</label><input id="t-title" placeholder="z. B. Lissabon & Porto" value="${esc(t.title)}"></div>
     <div class="grid2">
       <div class="field"><label for="t-start">Von</label><input id="t-start" type="date" value="${esc(t.start)}"></div>
@@ -553,7 +546,7 @@ function tripForm(existing) {
     </div>
     <div class="actions">
       ${existing ? '<button class="btn danger" data-act="del">Löschen</button>' : '<span></span>'}
-      <div class="row"><button class="btn ghost" data-act="cancel">Abbrechen</button><button class="btn dark" data-act="save">Speichern</button></div>
+      <div class="row"><button class="btn ghost" data-act="cancel">Abbrechen</button><button class="btn" data-act="save">Speichern</button></div>
     </div>`, (el, close) => {
     el.addEventListener('click', async (e) => {
       const a = e.target.closest('[data-act]')?.dataset.act;
@@ -580,9 +573,9 @@ function tripForm(existing) {
 function tripPicker() {
   const trips = tripsSorted();
   const cur = pickTrip();
-  sheet(`<p class="eyebrow">Reisen</p><h2>Alle <em>Reisen</em></h2>
-    ${trips.map((t) => `<button class="list-item ${t === cur ? 'on' : ''}" data-id="${t.id}"><span><b>${esc(t.title)}</b><small>${esc(fmtRange(t.start, t.end))} · ${esc(countdown(t))}</small></span><span class="arrow">→</span></button>`).join('')}
-    <div class="actions"><span></span><button class="btn dark" data-act="new">Neue Reise</button></div>`, (el, close) => {
+  sheet(`<p class="eyebrow">Reisen</p><h2>Alle Reisen</h2>
+    ${trips.map((t) => `<button class="list-item ${t === cur ? 'on' : ''}" data-id="${t.id}"><span><b>${esc(t.title)}</b><small>${esc(fmtRange(t.start, t.end))}, ${esc(countdown(t))}</small></span></button>`).join('')}
+    <div class="actions"><span></span><button class="btn" data-act="new">Neue Reise</button></div>`, (el, close) => {
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-id]');
       if (b) { currentTripId = b.dataset.id; close(); render({ fit: true }); }
@@ -627,7 +620,7 @@ function itemForm(trip, existing) {
 
   sheet(`
     <p class="eyebrow">${esc(trip.title)}</p>
-    <h2>${existing ? 'Buchung <em>bearbeiten</em>' : 'Neue <em>Buchung</em>'}</h2>
+    <h2>${existing ? 'Buchung bearbeiten' : 'Neue Buchung'}</h2>
     <div class="seg" role="group" aria-label="Art">${Object.entries(TYPES).map(([k, v]) => `<button type="button" data-type="${k}" aria-pressed="${k === it.type}">${v.label}</button>`).join('')}</div>
     <div id="i-body"></div>
     <h3>Bestätigungen & Tickets</h3>
@@ -636,7 +629,7 @@ function itemForm(trip, existing) {
     <input type="file" id="i-file" accept="application/pdf,image/*" multiple hidden>
     <div class="actions">
       ${existing ? '<button class="btn danger" data-act="del">Löschen</button>' : '<span></span>'}
-      <div class="row"><button class="btn ghost" data-act="cancel">Abbrechen</button><button class="btn dark" data-act="save">Speichern</button></div>
+      <div class="row"><button class="btn ghost" data-act="cancel">Abbrechen</button><button class="btn" data-act="save">Speichern</button></div>
     </div>`, async (el, close) => {
     await airports();
     const readInputs = () => $$('[data-k]', el).forEach((inp) => {
@@ -661,7 +654,7 @@ function itemForm(trip, existing) {
       });
     };
     const drawDocs = () => {
-      $('#i-docs', el).innerHTML = (it.docs || []).map((d, i) => `<div class="file-row"><span>📄 ${esc(d.name)}</span><button class="btn small ghost" data-open="${i}">Ansehen</button><button class="btn small ghost" data-rmdoc="${i}">×</button></div>`).join('');
+      $('#i-docs', el).innerHTML = (it.docs || []).map((d, i) => `<div class="file-row"><span>${esc(d.name)}</span><button class="btn small ghost" data-open="${i}">Ansehen</button><button class="btn small ghost" data-rmdoc="${i}">Entfernen</button></div>`).join('');
     };
     drawBody(); drawDocs();
 
@@ -744,19 +737,19 @@ function settings() {
   const last = c.lastSync ? new Date(c.lastSync).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : null;
   sheet(`
     <p class="eyebrow">Einstellungen</p>
-    <h2>Daten & <em>Sync</em></h2>
+    <h2>Daten & Sync</h2>
     <h3>Mit GitHub synchronisieren</h3>
-    <p class="hint">Deine Orte, Fotos und Bestätigungen landen in deinem <b>privaten</b> Repository – so sind sie auf iPhone und Mac gleich und gesichert.</p>
+    <p class="hint">Deine Orte, Fotos und Bestätigungen landen in deinem <b>privaten</b> Repository. So sind sie auf iPhone und Mac gleich und gesichert.</p>
     <div class="field"><label for="s-repo">Repository</label><input id="s-repo" placeholder="benutzername/atlas-data" value="${esc(c.repo || '')}" autocapitalize="off" spellcheck="false"></div>
     <div class="field"><label for="s-token">Zugangs-Token</label><input id="s-token" type="password" placeholder="github_pat_…" value="${esc(c.token || '')}" autocomplete="off"></div>
     <div class="row">
-      <button class="btn dark" data-act="connect">${c.repo ? 'Speichern & synchronisieren' : 'Verbinden'}</button>
+      <button class="btn" data-act="connect">${c.repo ? 'Speichern & synchronisieren' : 'Verbinden'}</button>
       ${c.repo ? '<button class="btn ghost" data-act="disconnect">Trennen</button>' : ''}
     </div>
-    <p class="status-line ${last ? 'ok' : ''}" id="sync-status">${last ? `Zuletzt synchronisiert: ${last}` : 'Nicht verbunden – Daten liegen nur auf diesem Gerät.'}</p>
+    <p class="status-line ${last ? 'ok' : ''}" id="sync-status">${last ? `Zuletzt synchronisiert: ${last}` : 'Nicht verbunden. Daten liegen nur auf diesem Gerät.'}</p>
 
     <h3>Buchungen importieren</h3>
-    <p class="hint">Claude kann deine Buchungsmails auslesen und dir den Import-Text erzeugen. Hier einfügen – fertig.</p>
+    <p class="hint">Claude kann deine Buchungsmails auslesen und dir den Import-Text erzeugen. Hier einfügen. Fertig.</p>
     <div class="field"><textarea id="s-import" class="mono" placeholder='{ "trips": [ … ] }' style="min-height:90px"></textarea></div>
     <button class="btn small" data-act="import">Importieren</button>
 
@@ -766,7 +759,7 @@ function settings() {
       <button class="btn small ghost" data-act="demo">Beispieldaten laden</button>
       <button class="btn small danger" data-act="wipe">Gerät leeren</button>
     </div>
-    <p class="status-line" style="margin-top:28px">Atlas · Karte © OpenFreeMap, OpenStreetMap, Natural Earth</p>
+    <p class="status-line" style="margin-top:28px">Atlas · Karte: OpenFreeMap, OpenStreetMap, Natural Earth</p>
   `, (el, close) => {
     el.addEventListener('click', async (e) => {
       const a = e.target.closest('[data-act]')?.dataset.act;
@@ -856,7 +849,7 @@ async function loadDemo() {
   S.trips.push(...d.trips.filter((t) => !ids.has(t.id)));
   await commit();
   render({ fit: true });
-  toast('Beispiel geladen – du kannst es jederzeit löschen.');
+  toast('Beispiel geladen. Du kannst es jederzeit löschen.');
 }
 
 /* ─────────────────────────── Start ─────────────────────────── */
@@ -870,10 +863,9 @@ async function init() {
   if (location.hash === '#atlas') v = 'atlas';
   setView(v);
 
-  $('.switch').onclick = (e) => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go !== view) { closeDetail(); setView(b.dataset.go); } };
+  $('.nav').onclick = (e) => { const b = e.target.closest('[data-go]'); if (b && b.dataset.go !== view) { closeDetail(); setView(b.dataset.go); } };
   $('#btn-settings').onclick = settings;
-  $('#btn-add-place').onclick = () => placeForm();
-  $('#btn-add-item').onclick = () => { const t = pickTrip(); t ? itemForm(t) : tripForm(); };
+  $('#btn-add').onclick = () => { if (view === 'atlas') return placeForm(); const t = pickTrip(); t ? itemForm(t) : tripForm(); };
   $('#trip-picker').onclick = () => (tripsSorted().length ? tripPicker() : tripForm());
   $('#place-strip').onclick = (e) => {
     const c = e.target.closest('.pcard'); if (c) return openPlace(c.dataset.id);
@@ -896,6 +888,7 @@ async function init() {
     const card = e.target.closest('[data-item]');
     if (card) itemForm(t, t.items.find((x) => x.id === card.dataset.item));
   };
+  $('#timeline').onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('.card')) e.target.click(); };
   addEventListener('online', () => runSync(true));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runSync(true); });
 
